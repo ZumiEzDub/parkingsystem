@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧停車場空位管理系統 - 原型展示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #0f172a; }
+    </style>
+</head>
+<body class="text-slate-200 min-height-screen flex flex-col justify-between min-h-screen">
+
+    <header class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center shadow-lg">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-square-parking text-cyan-400 text-3xl"></i>
+            <span class="text-xl font-bold tracking-wider text-white">ParkSmart <span class="text-cyan-400 text-sm font-normal">v1.0</span></span>
+        </div>
+        <div id="userInfo" class="hidden flex items-center gap-4">
+            <span id="userTag" class="bg-cyan-500/20 text-cyan-400 px-3 py-1 rounded-full text-xs font-semibold">一般用戶</span>
+            <span id="userPlate" class="text-slate-300 font-mono font-bold">ABC-1234</span>
+            <button onclick="logout()" class="text-slate-400 hover:text-rose-400 transition text-sm flex items-center gap-1">
+                <i class="fa-solid fa-right-from-bracket"></i> 登出
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <div id="loginPage" class="bg-slate-800/80 p-8 rounded-2xl border border-slate-700 shadow-2xl w-full max-w-md transition-all duration-300">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-bold text-white mb-2">系統與管理期末專案</h2>
+                <p class="text-slate-400 text-sm">請選擇測試帳號角色登入系統</p>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button onclick="selectRole('user')" id="btnRoleUser" class="py-3 px-4 rounded-xl border-2 border-cyan-500 bg-cyan-500/10 text-cyan-400 font-medium transition flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-car text-xl"></i>
+                    <span>一般車主測試</span>
+                </button>
+                <button onclick="selectRole('admin')" id="btnRoleAdmin" class="py-3 px-4 rounded-xl border-2 border-slate-700 bg-slate-900/50 text-slate-400 font-medium transition flex flex-col items-center gap-2 hover:border-slate-600">
+                    <i class="fa-solid fa-user-shield text-xl"></i>
+                    <span>系統管理員測試</span>
+                </button>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-2">帳號 (Email / 手機)</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-3.5 text-slate-500"></i>
+                        <input type="text" id="username" required value="driver@mail.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-white focus:outline-none focus:border-cyan-500 transition font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-2">密碼</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3 top-3.5 text-slate-500"></i>
+                        <input type="password" id="password" required value="******" class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-white focus:outline-none focus:border-cyan-500 transition font-mono">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium py-3 rounded-xl shadow-lg shadow-cyan-500/20 hover:opacity-90 transition mt-2">
+                    進入系統介面
+                </button>
+            </form>
+        </div>
+
+        <div id="userDashboard" class="hidden w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-6 transition-all duration-300">
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 flex flex-col justify-between">
+                <div>
+                    <span class="text-xs font-bold text-cyan-400 tracking-wider uppercase">即時場域動態</span>
+                    <h2 class="text-2xl font-bold text-white mt-1 mb-4">台北信義一號場</h2>
+                    
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between items-center bg-slate-900/50 p-3 rounded-xl">
+                            <span class="text-slate-400 text-sm">總車位數</span>
+                            <span class="font-bold text-lg text-white font-mono">12 格</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-900/50 p-3 rounded-xl">
+                            <span class="text-slate-400 text-sm">剩餘空位</span>
+                            <span id="availableCount" class="font-bold text-lg text-emerald-400 font-mono">--</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-900/50 p-3 rounded-xl">
+                            <span class="text-slate-400 text-sm">每小時費率</span>
+                            <span class="font-bold text-lg text-amber-400 font-mono">$60 TWD</span>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700 pt-4">
+                        <h4 class="text-xs font-semibold text-slate-400 mb-2">車位狀態圖例</h4>
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> 空位</div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> 已停</div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span> 已預約</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 border-t border-slate-700 pt-4">
+                    <div id="reservationPanel" class="bg-slate-900 p-4 rounded-xl text-center">
+                        <p id="reserveStatusText" class="text-sm text-slate-400">請在右側面板點擊綠色「空位」進行模擬預約</p>
+                        <div id="activeReservation" class="hidden space-y-3">
+                            <p class="text-xs text-amber-400"><i class="fa-solid fa-clock"></i> 預約保留中（倒數 15:00）</p>
+                            <p class="text-lg font-bold text-white">保留車位: <span id="reservedSpotId" class="text-cyan-400 font-mono">--</span></p>
+                            <button onclick="cancelReservation()" class="w-full bg-slate-800 hover:bg-slate-700 text-rose-400 border border-rose-500/30 text-sm py-2 rounded-lg transition">
+                                取消預約
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="md:col-span-2 bg-slate-800 p-6 rounded-2xl border border-slate-700">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">智慧地感/IoT 實時車位看板</h3>
+                        <p class="text-xs text-slate-400">數據每秒自動經由 MQTT 閘道端同步</p>
+                    </div>
+                    <span class="flex items-center gap-1.5 text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> IoT 連線正常
+                    </span>
+                </div>
+
+                <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 relative">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-12 border-y-2 border-dashed border-slate-700 flex items-center justify-center pointer-events-none">
+                        <span class="text-[10px] text-slate-600 tracking-[0.5em] font-mono uppercase">◀ 中央行車通道 ▶</span>
+                    </div>
+
+                    <div id="gridRowA" class="grid grid-cols-6 gap-4 mb-16 relative z-10">
+                        </div>
+
+                    <div id="gridRowB" class="grid grid-cols-6 gap-4 relative z-10">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminDashboard" class="hidden w-full max-w-5xl space-y-6 transition-all duration-300">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                    <p class="text-xs font-semibold text-slate-400 uppercase">今日總營收</p>
+                    <p class="text-2xl font-bold text-emerald-400 mt-2 font-mono">$14,240 <span class="text-xs font-normal text-slate-400">TWD</span></p>
+                </div>
+                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                    <p class="text-xs font-semibold text-slate-400 uppercase">當前場域佔用率</p>
+                    <p id="occupancyRate" class="text-2xl font-bold text-cyan-400 mt-2 font-mono">--</p>
+                </div>
+                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                    <p class="text-xs font-semibold text-slate-400 uppercase">異常事件警報</p>
+                    <p class="text-2xl font-bold text-rose-500 mt-2 font-mono">0 <span class="text-xs font-normal text-slate-400">件</span></p>
+                </div>
+                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                    <p class="text-xs font-semibold text-slate-400 uppercase">API 每分鐘請求</p>
+                    <p class="text-2xl font-bold text-amber-400 mt-2 font-mono">142 <span class="text-xs font-normal text-slate-400">req/m</span></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 space-y-4">
+                    <h3 class="text-lg font-bold text-white mb-2"><i class="fa-solid fa-sliders text-cyan-400 mr-2"></i>營運費率與管理控制</h3>
+                    
+                    <div class="space-y-3">
+                        <label class="block text-xs text-slate-400">動態尖峰費率調整 (每小時)</label>
+                        <div class="flex gap-2">
+                            <input type="number" value="60" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white font-mono">
+                            <button onclick="alert('系統參數已成功更新至伺服器DB！')" class="bg-cyan-600 hover:bg-cyan-500 px-4 rounded-lg text-sm font-medium whitespace-nowrap transition">更新</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-700 space-y-2">
+                        <label class="block text-xs text-slate-400 mb-2">遠端硬體強制閘門控制</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="alert('已發送遠端指令：開啟入口閘門')" class="bg-slate-900 hover:bg-slate-700 border border-emerald-500/30 text-emerald-400 text-xs py-2 rounded-lg transition">
+                                <i class="fa-solid fa-door-open mr-1"></i> 開啟入口閘門
+                            </button>
+                            <button onclick="alert('已發送遠端指令：開啟出口閘門')" class="bg-slate-900 hover:bg-slate-700 border border-emerald-500/30 text-emerald-400 text-xs py-2 rounded-lg transition">
+                                <i class="fa-solid fa-door-open mr-1"></i> 開啟出口閘門
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2 bg-slate-800 p-6 rounded-2xl border border-slate-700 flex flex-col">
+                    <h3 class="text-lg font-bold text-white mb-4"><i class="fa-solid fa-terminal text-amber-400 mr-2"></i>系統後台即時交易與傳輸 Log</h3>
+                    <div id="logConsole" class="flex-grow bg-slate-900 p-4 rounded-xl font-mono text-xs text-emerald-400 space-y-1.5 h-48 overflow-y-auto border border-slate-950">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-slate-900 border-t border-slate-800 px-6 py-3 text-center text-xs text-slate-500">
+        管理資訊系統 (MIS) 期末專案報告成果物 - 停車場空位管理系統展示面板
+    </footer>
+
+    <script>
+        // 模擬資料庫：初始化 12 個車位的狀態
+        let parkingSpots = [
+            { id: 'A01', status: 'occupied' },
+            { id: 'A02', status: 'available' },
+            { id: 'A03', status: 'occupied' },
+            { id: 'A04', status: 'available' },
+            { id: 'A05', status: 'reserved' },
+            { id: 'A06', status: 'available' },
+            { id: 'B01', status: 'available' },
+            { id: 'B02', status: 'occupied' },
+            { id: 'B03', status: 'available' },
+            { id: 'B04', status: 'available' },
+            { id: 'B05', status: 'occupied' },
+            { id: 'B06', status: 'occupied' }
+        ];
+
+        let currentRole = 'user'; // 目前選擇的角色
+        let userReservedSpot = null; // 紀錄使用者目前預約的車位
+
+        // 切換登入角色預設值
+        function selectRole(role) {
+            currentRole = role;
+            const btnUser = document.getElementById('btnRoleUser');
+            const btnAdmin = document.getElementById('btnRoleAdmin');
+            const userInput = document.getElementById('username');
+
+            if (role === 'user') {
+                btnUser.className = "py-3 px-4 rounded-xl border-2 border-cyan-500 bg-cyan-500/10 text-cyan-400 font-medium transition flex flex-col items-center gap-2";
+                btnAdmin.className = "py-3 px-4 rounded-xl border-2 border-slate-700 bg-slate-900/50 text-slate-400 font-medium transition flex flex-col items-center gap-2 hover:border-slate-600";
+                userInput.value = "driver@mail.com";
+            } else {
+                btnAdmin.className = "py-3 px-4 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-amber-400 font-medium transition flex flex-col items-center gap-2";
+                btnUser.className = "py-3 px-4 rounded-xl border-2 border-slate-700 bg-slate-900/50 text-slate-400 font-medium transition flex flex-col items-center gap-2 hover:border-slate-600";
+                userInput.value = "admin_root@parksmart.com";
+            }
+        }
+
+        // 登入程序處理
+        function handleLogin(event) {
+            event.preventDefault(); // 防止網頁重整
+            
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+
+            const userTag = document.getElementById('userTag');
+            const userPlate = document.getElementById('userPlate');
+
+            if (currentRole === 'user') {
+                userTag.innerText = "一般用戶";
+                userTag.className = "bg-cyan-500/20 text-cyan-400 px-3 py-1 rounded-full text-xs font-semibold";
+                userPlate.innerText = "ABC-1234";
+                document.getElementById('userDashboard').classList.remove('hidden');
+                addLog("USER_LOGIN", "使用者 ABC-1234 成功從行動端 IP 192.168.1.45 登入系統。");
+            } else {
+                userTag.innerText = "系統管理員";
+                userTag.className = "bg-amber-500/20 text-amber-400 px-3 py-1 rounded-full text-xs font-semibold";
+                userPlate.innerText = "主管機房端";
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                addLog("SYS_ADMIN", "最高權限管理員從內部節點連線，開啟大數據監控看板。");
+            }
+
+            renderGrid();
+            updateCalculations();
+        }
+
+        // 登出程序
+        function logout() {
+            document.getElementById('userInfo').classList.add('hidden');
+            document.getElementById('userDashboard').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+            if(userReservedSpot) cancelReservation();
+        }
+
+        // 渲染 2D 車位網格
+        function renderGrid() {
+            const rowA = document.getElementById('gridRowA');
+            const rowB = document.getElementById('gridRowB');
+            rowA.innerHTML = '';
+            rowB.innerHTML = '';
+
+            parkingSpots.forEach(spot => {
+                const btn = document.createElement('button');
+                btn.className = `p-4 rounded-xl font-mono font-bold text-center border transition flex flex-col items-center justify-center gap-1 shadow-sm `;
+                
+                // 根據狀態設定顏色
+                if (spot.status === 'available') {
+                    btn.className += 'bg-emerald-500/10 border-emerald-500 text-emerald-400 hover:bg-emerald-500/20';
+                } else if (spot.status === 'occupied') {
+                    btn.className += 'bg-rose-500/10 border-rose-500/40 text-rose-500 cursor-not-allowed';
+                    btn.disabled = true;
+                } else if (spot.status === 'reserved') {
+                    btn.className += 'bg-amber-500/10 border-amber-500 text-amber-400 cursor-not-allowed';
+                    btn.disabled = true;
+                }
+
+                btn.innerHTML = `<i class="fa-solid fa-car-side text-lg"></i><span>${spot.id}</span>`;
+                
+                // 點擊空位觸發預約邏輯
+                btn.onclick = () => handleSpotClick(spot.id);
+
+                if (spot.id.startsWith('A')) {
+                    rowA.appendChild(btn);
+                } else {
+                    rowB.appendChild(btn);
+                }
+            });
+        }
+
+        // 處理車位點擊預約 (系統核心數據異動流程)
+        function handleSpotClick(spotId) {
+            if (userReservedSpot) {
+                alert('您已有一個進行中的預約！請先取消舊預約。');
+                return;
+            }
+
+            // 更新資料狀態 (模擬資料庫 UPDATE)
+            const spot = parkingSpots.find(s => s.id === spotId);
+            spot.status = 'reserved';
+            userReservedSpot = spotId;
+
+            // 更新介面
+            renderGrid();
+            updateCalculations();
+
+            // 調整預約控制面板
+            document.getElementById('reserveStatusText').classList.add('hidden');
+            document.getElementById('activeReservation').classList.remove('hidden');
+            document.getElementById('reservedSpotId').innerText = spotId;
+
+            // 寫入後端傳輸 Log
+            addLog("POST_RESERVE_REQ", `傳輸封包：{"uid":"USER_01", "action":"RESERVE", "spot":"${spotId}"}`);
+            addLog("DB_UPDATE_SUCCESS", `SQL執行：UPDATE spots SET status='reserved' WHERE spot_id='${spotId}'`);
+        }
+
+        // 取消預約
+        function cancelReservation() {
+            if (!userReservedSpot) return;
+
+            const spot = parkingSpots.find(s => s.id === userReservedSpot);
+            spot.status = 'available';
+            
+            addLog("POST_CANCEL_REQ", `傳輸封包：{"uid":"USER_01", "action":"CANCEL", "spot":"${userReservedSpot}"}`);
+            addLog("DB_UPDATE_SUCCESS", `SQL執行：UPDATE spots SET status='available' WHERE spot_id='${userReservedSpot}'`);
+
+            userReservedSpot = null;
+            renderGrid();
+            updateCalculations();
+
+            document.getElementById('reserveStatusText').classList.remove('hidden');
+            document.getElementById('activeReservation').classList.add('hidden');
+        }
+
+        // 統計數據計算 (管理層決策數據)
+        function updateCalculations() {
+            const avail = parkingSpots.filter(s => s.status === 'available').length;
+            const occupied = parkingSpots.filter(s => s.status === 'occupied').length;
+            const reserved = parkingSpots.filter(s => s.status === 'reserved').length;
+            
+            document.getElementById('availableCount').innerText = `${avail} 格`;
+            
+            // 計算佔用率 = (已停 + 已預約) / 總車位
+            const rate = (((occupied + reserved) / parkingSpots.length) * 100).toFixed(0);
+            document.getElementById('occupancyRate').innerText = `${rate} %`;
+        }
+
+        // 後台動態日誌生成器 (展現系統資料流傳輸)
+        function addLog(eventTag, message) {
+            const consoleBox = document.getElementById('logConsole');
+            const timestamp = new Date().toLocaleTimeString();
+            const logLine = document.createElement('div');
+            logLine.innerHTML = `[${timestamp}] <span class="text-amber-400">[${eventTag}]</span> ${message}`;
+            consoleBox.appendChild(logLine);
+            consoleBox.scrollTop = consoleBox.scrollHeight; // 自動捲動到最下方
+        }
+
+        // 初始化一些背景模擬 Log，讓後台看起來有資料流在跑
+        setInterval(() => {
+            if (!document.getElementById('adminDashboard').classList.contains('hidden')) {
+                const randomSpots = ['A01', 'A03', 'B02', 'B05', 'B06'];
+                const target = randomSpots[Math.floor(Math.random() * randomSpots.length)];
+                addLog("TELEMETRY_PING", `IoT 感測器節點 [${target}] 回報微波訊號正常 (RSSI: -64dBm)`);
+            }
+        }, 4000);
+    </script>
+</body>
+</html>
